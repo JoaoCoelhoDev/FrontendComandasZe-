@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandas do Zé – Caixa</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f9f5f0; color: #333; min-height: 100vh; }
+
+        /* ---- Header ---- */
+        header {
+            background: #3d2b1f;
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            height: 68px;
+            gap: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .header-logo { color: #f5c518; font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
+        .header-sub  { color: #b08060; font-size: 13px; margin-top: 2px; }
+        .header-spacer { flex: 1; }
+        .user-photo {
+            width: 46px; height: 46px; border-radius: 50%;
+            border: 2.5px solid #f5c518; object-fit: cover; cursor: pointer;
+        }
+
+        /* ---- Nav ---- */
+        nav {
+            background: #2c1f16;
+            padding: 0 28px;
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid #1a110b;
+        }
+        nav button {
+            padding: 11px 22px; background: none; border: none; border-bottom: 3px solid transparent;
+            color: #b08060; cursor: pointer; font-size: 14px; transition: color .15s;
+        }
+        nav button.active { color: #f5c518; border-bottom-color: #f5c518; }
+        nav button:hover  { color: #fff; }
+
+        /* ---- Container ---- */
+        .container { max-width: 1140px; margin: 0 auto; padding: 28px 24px 80px; }
+
+        /* ---- Views ---- */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* ---- Page title ---- */
+        .page-title {
+            font-size: 22px; font-weight: 700; color: #3d2b1f;
+            margin-bottom: 22px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .badge {
+            background: #f5c518; color: #3d2b1f;
+            font-size: 12px; font-weight: 600; padding: 3px 11px; border-radius: 20px;
+        }
+
+        /* ---- Buttons ---- */
+        .btn {
+            padding: 10px 22px; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity .15s, transform .1s;
+            white-space: nowrap;
+        }
+        .btn:hover   { opacity: .88; }
+        .btn:active  { transform: scale(.97); }
+        .btn-primary  { background: #f5c518; color: #3d2b1f; }
+        .btn-success  { background: #27ae60; color: #fff; }
+        .btn-danger   { background: #e74c3c; color: #fff; }
+        .btn-secondary{ background: #6c757d; color: #fff; }
+        .btn-outline  { background: none; border: 2px solid #f5c518; color: #3d2b1f; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+        /* ---- Dashboard grid ---- */
+        .comandas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 16px;
+        }
+        .comanda-card {
+            background: #fff; border-radius: 14px; padding: 18px;
+            border: 2.5px solid transparent; cursor: pointer;
+            transition: box-shadow .2s, transform .15s, border-color .15s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07); position: relative;
+        }
+        .comanda-card:hover  { box-shadow: 0 6px 20px rgba(0,0,0,0.13); transform: translateY(-2px); }
+        .comanda-card.selected { border-color: #f5c518; background: #fffbee; }
+        .card-check {
+            position: absolute; top: 12px; right: 14px;
+            color: #f5c518; font-size: 20px; display: none;
+        }
+        .comanda-card.selected .card-check { display: block; }
+        .card-numero { font-size: 17px; font-weight: 700; color: #3d2b1f; margin-bottom: 6px; }
+        .card-total  { font-size: 24px; font-weight: 800; color: #27ae60; margin: 8px 0; }
+        .card-info   { font-size: 13px; color: #999; }
+
+        /* ---- Selection bar ---- */
+        .selection-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #3d2b1f; color: #fff;
+            padding: 14px 28px; display: flex; align-items: center; gap: 16px;
+            transform: translateY(100%); transition: transform .3s; z-index: 100;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.25);
+        }
+        .selection-bar.visible { transform: translateY(0); }
+        .sel-count { font-size: 13px; color: #b08060; }
+        .sel-total { font-size: 22px; font-weight: 800; color: #f5c518; }
+        .sel-spacer { flex: 1; }
+
+        /* ---- Card genérico ---- */
+        .card {
+            background: #fff; border-radius: 14px; padding: 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07); margin-bottom: 18px;
+        }
+        .card h3 { font-size: 16px; color: #3d2b1f; margin-bottom: 16px; }
+
+        /* ---- Table ---- */
+        .table-wrap { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.07); margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th { background: #3d2b1f; color: #fff; padding: 12px 16px; text-align: left; font-size: 13px; }
+        td { padding: 12px 16px; border-bottom: 1px solid #f0ebe5; font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+        .tr-total td { font-weight: 700; background: #fffbee; }
+
+        /* ---- Form ---- */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; font-weight: 600; color: #555; }
+        .form-group input, .form-group select {
+            padding: 10px 13px; border: 2px solid #e0d8d0; border-radius: 8px;
+            font-size: 15px; outline: none; transition: border-color .15s; background: #fff;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #f5c518; }
+
+        /* ---- Resumo ---- */
+        .resumo-box { background: #fafafa; border: 1px solid #ede8e0; border-radius: 10px; padding: 18px; }
+        .resumo-linha { display: flex; justify-content: space-between; padding: 5px 0; font-size: 15px; }
+        .resumo-total {
+            display: flex; justify-content: space-between;
+            font-size: 21px; font-weight: 800; color: #27ae60;
+            border-top: 2px solid #ede8e0; padding-top: 12px; margin-top: 10px;
+        }
+
+        /* ---- Comprovante ---- */
+        .comprovante-box {
+            max-width: 460px; margin: 0 auto; background: #fff;
+            border-radius: 14px; padding: 34px;
+            box-shadow: 0 6px 28px rgba(0,0,0,0.12);
+        }
+        .comp-header { text-align: center; padding-bottom: 16px; border-bottom: 2px dashed #ddd; margin-bottom: 16px; }
+        .comp-logo  { font-size: 22px; font-weight: 800; color: #3d2b1f; }
+        .comp-sub   { font-size: 13px; color: #999; margin-top: 2px; }
+        .comp-section-title {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+            color: #aaa; margin-bottom: 6px;
+        }
+        .comp-row   { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+        .comp-div   { border: none; border-top: 1px dashed #ddd; margin: 12px 0; }
+        .comp-total { font-size: 26px; font-weight: 800; color: #27ae60; text-align: center; padding: 10px 0; }
+        .comp-rodape{ text-align: center; font-size: 13px; color: #aaa; margin-top: 14px; }
+
+        /* ---- States ---- */
+        .empty-state { text-align: center; padding: 60px 20px; color: #aaa; }
+        .empty-state .ico { font-size: 52px; margin-bottom: 12px; }
+        .loading-state { text-align: center; padding: 40px; color: #aaa; font-size: 15px; }
+        .error-state { color: #e74c3c; padding: 20px; text-align: center; }
+
+        /* ---- Toast ---- */
+        .toast {
+            position: fixed; top: 20px; right: 20px;
+            padding: 14px 22px; border-radius: 10px; color: #fff;
+            font-size: 14px; z-index: 9999; transform: translateX(200%); transition: transform .3s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2); max-width: 320px;
+        }
+        .toast.show     { transform: translateX(0); }
+        .toast.success  { background: #27ae60; }
+        .toast.error    { background: #e74c3c; }
+
+        @media print {
+            header, nav, .selection-bar, .btn, .page-title { display: none !important; }
+            body { background: #fff; }
+            .comprovante-box { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ======================================================== -->
+<!-- HEADER -->
+<!-- ======================================================== -->
+<header>
+    <div>
+        <div class="header-logo">🍽️ Comandas do Zé</div>
+        <div class="header-sub">Sistema de Caixa</div>
+    </div>
+    <div class="header-spacer"></div>
+    <img
+        src="assets/foto.jpg"
+        class="user-photo"
+        alt="Operador"
+        title="Foto do operador"
+        onerror="this.onerror=null; this.src='https://placehold.co/46x46/f5c518/3d2b1f?text=EU';"
+    >
+</header>
+
+<nav>
+    <button class="active" onclick="showView('dashboard')">🏠 Caixa</button>
+    <button onclick="showView('gerenciar')">📋 Comandas</button>
+</nav>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ======================================================== -->
+<!-- SELECTION BAR (fixed bottom) -->
+<!-- ======================================================== -->
+<div class="selection-bar" id="selectionBar">
+    <div>
+        <div class="sel-count" id="selCount">0 selecionada(s)</div>
+        <div class="sel-total" id="selTotal">R$ 0,00</div>
+    </div>
+    <div class="sel-spacer"></div>
+    <button class="btn btn-secondary" onclick="clearSelection()">✕ Cancelar</button>
+    <button class="btn btn-primary" onclick="irParaDetalhe()">Ver Detalhes →</button>
+</div>
+
+<!-- ======================================================== -->
+<!-- VIEW: DASHBOARD -->
+<!-- ======================================================== -->
+<div id="view-dashboard" class="view active">
+    <div class="container">
+        <div class="page-title">
+            Caixa – Comandas Abertas
+            <span class="badge" id="badge-count">0</span>
+            <div style="flex:1"></div>
+            <button class="btn btn-outline btn-sm" onclick="loadDashboard()">↻ Atualizar</button>
+        </div>
+        <div class="comandas-grid" id="comandas-grid">
+            <div class="loading-state" style="grid-column:1/-1">Carregando comandas...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- VIEW: DETALHE + PAGAMENTO -->
+<!-- ======================================================== -->
+<div id="view-detalhe" class="view">
+    <div class="container">
+        <div class="page-title">
+            <button class="btn btn-outline btn-sm" onclick="showView('dashboard')" style="margin-right:4px;">← Voltar</button>
+            Detalhe do Recebimento
+        </div>
+
+        <div id="detalhe-content"></div>
+
+        <div class="card">
+            <h3>Informações do Pagamento</h3>
+            <div class="form-grid" style="margin-bottom:18px;">
+                <div class="form-group">
+                    <label>Funcionário Responsável *</label>
+                    <select id="pg-funcionario">
+                        <option value="">Selecione...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Cliente (opcional)</label>
+                    <select id="pg-cliente">
+                        <option value="">Nenhum</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Desconto (R$)</label>
+                    <input type="number" id="pg-desconto" min="0" step="0.01" placeholder="0,00" oninput="calcResumo()">
+                </div>
+                <div class="form-group">
+                    <label>Acréscimo (R$)</label>
+                    <input type="number" id="pg-acrescimo" min="0" step="0.01" placeholder="0,00" oninput="calcResumo()">
+                </div>
+            </div>
+
+            <div class="resumo-box">
+                <div class="resumo-linha"><span>Subtotal</span>      <span id="res-sub">R$ 0,00</span></div>
+                <div class="resumo-linha" style="color:#e74c3c"><span>Desconto</span>  <span id="res-desc">- R$ 0,00</span></div>
+                <div class="resumo-linha" style="color:#2980b9"><span>Acréscimo</span><span id="res-acre">+ R$ 0,00</span></div>
+                <div class="resumo-total"><span>TOTAL</span><span id="res-total">R$ 0,00</span></div>
+            </div>
+
+            <div style="text-align:right; margin-top:18px;">
+                <button class="btn btn-success" style="font-size:16px; padding:14px 36px;" onclick="confirmarPagamento()">
+                    ✓ Confirmar Pagamento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- VIEW: COMPROVANTE -->
+<!-- ======================================================== -->
+<div id="view-comprovante" class="view">
+    <div class="container">
+        <div class="page-title">Comprovante de Pagamento</div>
+        <div id="comprovante-content"></div>
+        <div style="text-align:center; margin-top:22px; display:flex; gap:12px; justify-content:center;">
+            <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir</button>
+            <button class="btn btn-primary" onclick="novaOperacao()">+ Nova Operação</button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- VIEW: GERENCIAR COMANDAS (para montar o demo) -->
+<!-- ======================================================== -->
+<div id="view-gerenciar" class="view">
+    <div class="container">
+        <div class="page-title">Gestão de Comandas</div>
+
+        <div class="card">
+            <h3>Nova Comanda</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Número / Nome *</label>
+                    <input type="text" id="nc-numero" placeholder="Ex: Mesa 01, Gabriel...">
+                </div>
+                <div class="form-group">
+                    <label>Cliente (opcional)</label>
+                    <select id="nc-cliente"><option value="">Nenhum</option></select>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button class="btn btn-primary" onclick="criarComanda()">+ Criar Comanda</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Adicionar Item à Comanda</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Comanda *</label>
+                    <select id="ai-comanda"><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Produto *</label>
+                    <select id="ai-produto"><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Quantidade</label>
+                    <input type="number" id="ai-qtde" min="1" value="1">
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button class="btn btn-primary" onclick="adicionarItem()">+ Adicionar Item</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Todas as Comandas</h3>
+            <div id="lista-comandas"><div class="loading-state">Carregando...</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- JAVASCRIPT -->
+<!-- ======================================================== -->
+<script>
+const API = 'http://localhost:8000';
+
+// ── Estado ──────────────────────────────────────────────────
+let selectedIds   = new Set();
+let selectedTotals = {};   // id → total
+let detalheData   = null;
+
+// ── Utilitários ──────────────────────────────────────────────
+const fmt = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+
+function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast ${type} show`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function req(method, path, body) {
+    const r = await fetch(API + path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(json.detail || `Erro ${r.status}`);
+    return json;
+}
+
+// ── Views ─────────────────────────────────────────────────────
+function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    document.querySelectorAll('nav button').forEach((b, i) => {
+        b.classList.toggle('active', ['dashboard','gerenciar'][i] === name);
+    });
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'gerenciar') loadGerenciar();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function loadDashboard() {
+    const grid = document.getElementById('comandas-grid');
+    grid.innerHTML = '<div class="loading-state" style="grid-column:1/-1">Carregando...</div>';
+    try {
+        const data = await req('GET', '/recebimento/dashboard');
+        document.getElementById('badge-count').textContent = data.length;
+        if (!data.length) {
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+                <div class="ico">🍽️</div><div>Nenhuma comanda aberta no momento</div></div>`;
+            return;
+        }
+        grid.innerHTML = data.map(c => `
+            <div class="comanda-card ${selectedIds.has(c.id) ? 'selected' : ''}"
+                 id="card-${c.id}" onclick="toggleCard(${c.id}, ${c.total})">
+                <span class="card-check">✓</span>
+                <div class="card-numero">${c.comanda}</div>
+                ${c.cliente ? `<div class="card-info" style="margin-bottom:4px;">👤 ${c.cliente.nome}</div>` : ''}
+                <div class="card-total">${fmt(c.total)}</div>
+                <div class="card-info">🛒 ${c.quantidade_produtos} item(ns)</div>
+                <div class="card-info" style="margin-top:3px;">🕐 ${fmtHora(c.data_hora)}</div>
+            </div>`).join('');
+    } catch(e) {
+        grid.innerHTML = `<div class="error-state" style="grid-column:1/-1">⚠️ ${e.message}</div>`;
+    }
+}
+
+function fmtHora(dt) {
+    return new Date(dt).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+
+function toggleCard(id, total) {
+    const card = document.getElementById(`card-${id}`);
+    if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+        delete selectedTotals[id];
+    } else {
+        selectedIds.add(id);
+        selectedTotals[id] = total;
+    }
+    card.classList.toggle('selected', selectedIds.has(id));
+    refreshSelBar();
+}
+
+function refreshSelBar() {
+    const bar   = document.getElementById('selectionBar');
+    const count = selectedIds.size;
+    const total = Object.values(selectedTotals).reduce((a, b) => a + b, 0);
+    document.getElementById('selCount').textContent = `${count} comanda(s) selecionada(s)`;
+    document.getElementById('selTotal').textContent  = fmt(total);
+    bar.classList.toggle('visible', count > 0);
+}
+
+function clearSelection() {
+    selectedIds.clear();
+    selectedTotals = {};
+    document.querySelectorAll('.comanda-card').forEach(c => c.classList.remove('selected'));
+    refreshSelBar();
+}
+
+async function irParaDetalhe() {
+    if (!selectedIds.size) return;
+    try {
+        detalheData = await req('GET', `/recebimento/comandas/detalhe/${[...selectedIds].join(',')}`);
+        renderDetalhe(detalheData);
+        await carregarSelectsFuncionariosClientes();
+        calcResumo();
+        showView('detalhe');
+    } catch(e) {
+        toast('Erro ao carregar detalhe: ' + e.message, 'error');
+    }
+}
+
+// ── DETALHE ───────────────────────────────────────────────────
+function renderDetalhe(data) {
+    document.getElementById('detalhe-content').innerHTML = data.comandas.map(c => `
+        <div class="card" style="padding:18px 22px; margin-bottom:14px;">
+            <div style="font-size:18px;font-weight:700;color:#3d2b1f;margin-bottom:4px;">
+                Comanda: ${c.numero}
+            </div>
+            ${c.cliente ? `<div style="font-size:13px;color:#999;margin-bottom:12px;">👤 ${c.cliente.nome}</div>` : ''}
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Produto</th><th>Qtde</th><th>Unit.</th><th>Subtotal</th></tr></thead>
+                <tbody>
+                    ${c.itens.map(i => `
+                        <tr>
+                            <td>${i.produto.nome}</td>
+                            <td>${i.quantidade}</td>
+                            <td>${fmt(i.valor_unitario)}</td>
+                            <td>${fmt(i.subtotal)}</td>
+                        </tr>`).join('')}
+                    <tr class="tr-total">
+                        <td colspan="3" style="text-align:right;">Total da Comanda</td>
+                        <td>${fmt(c.total)}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>`).join('');
+}
+
+async function carregarSelectsFuncionariosClientes() {
+    try {
+        const funcs = await req('GET', '/funcionario/');
+        document.getElementById('pg-funcionario').innerHTML =
+            '<option value="">Selecione...</option>' +
+            funcs.map(f => `<option value="${f.id_funcionario}">${f.nome}</option>`).join('');
+    } catch {}
+    try {
+        const clis = await req('GET', '/cliente/');
+        const opts = '<option value="">Nenhum</option>' +
+            clis.map(c => `<option value="${c.id_cliente}">${c.nome}</option>`).join('');
+        document.getElementById('pg-cliente').innerHTML = opts;
+    } catch {}
+}
+
+function calcResumo() {
+    if (!detalheData) return;
+    const sub  = detalheData.subtotal_geral;
+    const desc = parseFloat(document.getElementById('pg-desconto').value)  || 0;
+    const acre = parseFloat(document.getElementById('pg-acrescimo').value) || 0;
+    const tot  = Math.max(0, sub - desc + acre);
+    document.getElementById('res-sub').textContent   = fmt(sub);
+    document.getElementById('res-desc').textContent  = '- ' + fmt(desc);
+    document.getElementById('res-acre').textContent  = '+ ' + fmt(acre);
+    document.getElementById('res-total').textContent = fmt(tot);
+}
+
+// ── CONFIRMAR PAGAMENTO ────────────────────────────────────────
+async function confirmarPagamento() {
+    const funcId = parseInt(document.getElementById('pg-funcionario').value);
+    if (!funcId) { toast('Selecione o funcionário responsável', 'error'); return; }
+
+    const payload = {
+        comandas_ids:    [...selectedIds],
+        funcionario_id:  funcId,
+        cliente_id:      parseInt(document.getElementById('pg-cliente').value) || null,
+        desconto_valor:  parseFloat(document.getElementById('pg-desconto').value)  || null,
+        acrescimo_valor: parseFloat(document.getElementById('pg-acrescimo').value) || null,
+    };
+
+    try {
+        const resp = await req('POST', '/recebimento/completo', payload);
+        toast('Pagamento confirmado com sucesso!');
+        const comp = await req('GET', `/recebimento/comprovante/${resp.recebimento_id}`);
+        renderComprovante(comp);
+        clearSelection();
+        document.getElementById('pg-desconto').value  = '';
+        document.getElementById('pg-acrescimo').value = '';
+        showView('comprovante');
+    } catch(e) {
+        toast('Erro: ' + e.message, 'error');
+    }
+}
+
+// ── COMPROVANTE ───────────────────────────────────────────────
+function renderComprovante(c) {
+    const emissao = new Date(c.data_emissao).toLocaleString('pt-BR');
+    const comandasHtml = c.comandas.map(cmd => `
+        <div style="margin:8px 0;">
+            <div class="comp-section-title">Comanda: ${cmd.numero}</div>
+            ${cmd.itens.map(i => `
+                <div class="comp-row">
+                    <span>${i.produto.nome} x${i.quantidade}</span>
+                    <span>${fmt(i.subtotal)}</span>
+                </div>`).join('')}
+            <div class="comp-row" style="font-weight:600;border-top:1px solid #eee;margin-top:4px;padding-top:4px;">
+                <span>Subtotal</span><span>${fmt(cmd.total)}</span>
+            </div>
+        </div>
+        <hr class="comp-div">`).join('');
+
+    document.getElementById('comprovante-content').innerHTML = `
+        <div class="comprovante-box">
+            <div class="comp-header">
+                <div class="comp-logo">🍽️ ${c.cabecalho.sistema}</div>
+                <div class="comp-sub">${c.cabecalho.documento}</div>
+                <div style="font-size:12px;color:#bbb;margin-top:4px;">${emissao}</div>
+            </div>
+
+            ${c.cliente ? `
+                <div style="margin-bottom:10px;">
+                    <div class="comp-section-title">Cliente</div>
+                    <div class="comp-row"><span>👤 ${c.cliente.nome}</span></div>
+                </div><hr class="comp-div">` : ''}
+
+            <div style="margin-bottom:10px;">
+                <div class="comp-section-title">Atendente</div>
+                <div class="comp-row"><span>${c.funcionario.nome}</span></div>
+            </div>
+            <hr class="comp-div">
+
+            ${comandasHtml}
+
+            <div>
+                <div class="comp-section-title">Resumo</div>
+                <div class="comp-row"><span>Subtotal</span><span>${fmt(c.resumo_valores.subtotal)}</span></div>
+                ${c.resumo_valores.desconto  > 0 ? `<div class="comp-row" style="color:#e74c3c"><span>Desconto</span><span>- ${fmt(c.resumo_valores.desconto)}</span></div>` : ''}
+                ${c.resumo_valores.acrescimo > 0 ? `<div class="comp-row" style="color:#2980b9"><span>Acréscimo</span><span>+ ${fmt(c.resumo_valores.acrescimo)}</span></div>` : ''}
+            </div>
+
+            <div class="comp-total">${fmt(c.resumo_valores.total)}</div>
+
+            <div class="comp-rodape">
+                <div>${c.rodape.mensagem}</div>
+                <div style="font-size:11px;margin-top:4px;color:#ccc;">
+                    Recebimento #${c.recebimento.id_recebimento}
+                </div>
+            </div>
+        </div>`;
+}
+
+function novaOperacao() {
+    detalheData = null;
+    showView('dashboard');
+}
+
+// ── GERENCIAR ─────────────────────────────────────────────────
+async function loadGerenciar() {
+    try {
+        const clis = await req('GET', '/cliente/');
+        const cliOpts = '<option value="">Nenhum</option>' +
+            clis.map(c => `<option value="${c.id_cliente}">${c.nome}</option>`).join('');
+        document.getElementById('nc-cliente').innerHTML = cliOpts;
+    } catch {}
+    try {
+        const prods = await req('GET', '/produto/');
+        document.getElementById('ai-produto').innerHTML =
+            '<option value="">Selecione...</option>' +
+            prods.map(p => `<option value="${p.id_produto}">${p.nome} — ${fmt(p.valor_unitario)}</option>`).join('');
+    } catch {}
+    await refreshListaComandas();
+}
+
+async function refreshListaComandas() {
+    try {
+        const data = await req('GET', '/comanda/');
+        const abertas = data.filter(c => c.status === 0);
+        document.getElementById('ai-comanda').innerHTML =
+            '<option value="">Selecione...</option>' +
+            abertas.map(c => `<option value="${c.id_comanda}">${c.numero}</option>`).join('');
+
+        document.getElementById('lista-comandas').innerHTML = !data.length
+            ? `<div class="empty-state"><div class="ico">📋</div><div>Nenhuma comanda cadastrada</div></div>`
+            : `<div class="table-wrap"><table>
+                <thead><tr><th>#</th><th>Número</th><th>Status</th><th>Data/Hora</th></tr></thead>
+                <tbody>${data.map(c => `
+                    <tr>
+                        <td>${c.id_comanda}</td>
+                        <td><strong>${c.numero}</strong></td>
+                        <td>${c.status === 0 ? '<span style="color:#27ae60">● Aberta</span>' : '<span style="color:#e74c3c">● Fechada</span>'}</td>
+                        <td>${new Date(c.data_hora).toLocaleString('pt-BR')}</td>
+                    </tr>`).join('')}
+                </tbody></table></div>`;
+    } catch(e) {
+        document.getElementById('lista-comandas').innerHTML = `<div class="error-state">⚠️ ${e.message}</div>`;
+    }
+}
+
+async function criarComanda() {
+    const numero = document.getElementById('nc-numero').value.trim();
+    if (!numero) { toast('Informe o número/nome da comanda', 'error'); return; }
+    const cliId = parseInt(document.getElementById('nc-cliente').value) || null;
+    try {
+        await req('POST', '/comanda/', { numero, id_cliente: cliId });
+        toast(`Comanda "${numero}" criada com sucesso!`);
+        document.getElementById('nc-numero').value = '';
+        await refreshListaComandas();
+    } catch(e) {
+        toast('Erro: ' + e.message, 'error');
+    }
+}
+
+async function adicionarItem() {
+    const cmdId  = parseInt(document.getElementById('ai-comanda').value);
+    const prodId = parseInt(document.getElementById('ai-produto').value);
+    const qtde   = parseInt(document.getElementById('ai-qtde').value) || 1;
+    if (!cmdId || !prodId) { toast('Selecione a comanda e o produto', 'error'); return; }
+    try {
+        await req('POST', `/comanda/${cmdId}/item`, { id_produto: prodId, quantidade: qtde });
+        toast('Item adicionado com sucesso!');
+    } catch(e) {
+        toast('Erro: ' + e.message, 'error');
+    }
+}
+
+// ── Init ──────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
